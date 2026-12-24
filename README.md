@@ -40,14 +40,15 @@ export default defineConfig({ plugins: [svx()] });
 
 ## 入っているもの
 
-| 名前 | 中身 |
-| --- | --- |
-| `svx-kit/vite` | svx、数式（`$…$`、`$$…$$`）、YAML、Tailwind の組み立て |
-| `svx-kit/look.css` | 文章の列 `.prose-column`、操作欄 `.control`、補足 `.note` |
-| `svx-kit/palette` | 図と画面の色 |
-| `svx-kit/Card.svelte` | 図のカード |
-| `svx-kit/plot` | Observable Plot の図を描く土台 |
-| `svx-kit/mermaid` | Mermaid の図 |
+```ts
+import { svx } from 'svx-kit/vite'; // svx、数式（$…$ と $$…$$）、YAML、Tailwind の組み立て
+import { PALETTE, SERIES } from 'svx-kit/palette'; // 図と画面の色
+import Card from 'svx-kit/Card.svelte'; // 図のカード
+import { plot, PLOT_BASE } from 'svx-kit/plot'; // Observable Plot の図を描く土台
+import { mermaid } from 'svx-kit/mermaid'; // Mermaid の図
+```
+
+`look.css` が持つのは、文章の列 `.prose-column`、操作欄 `.control`、補足 `.note` と、色の名前（`text-green` など）。
 
 書き方の例は、各ファイルの先頭のコメントにある。
 
