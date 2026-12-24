@@ -48,7 +48,7 @@ import { plot, PLOT_BASE } from 'svx-kit/plot'; // Observable Plot の図を描�
 import { mermaid } from 'svx-kit/mermaid'; // Mermaid の図
 ```
 
-`look.css` が持つのは、文章の列 `.prose-column`、操作欄 `.control`、補足 `.note` と、色の名前（`text-green` など）。
+`look.css` が持つのは、文章の列 `.prose-column`、操作欄 `.control`、補足 `.note` と、色の名前（Tailwind では `text-green`、素の CSS では `var(--svx-green)` など）。
 
 書き方の例は、各ファイルの先頭のコメントにある。
 

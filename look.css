@@ -18,6 +18,16 @@
   :root {
     --plot-height: 250;
   }
+  /* 素の CSS から引く色。値は palette.ts から作る */
+  :root {
+    --svx-paper: theme(colors.paper);
+    --svx-ink: theme(colors.ink);
+    --svx-green: theme(colors.green);
+    --svx-rust: theme(colors.rust);
+    --svx-neutral: theme(colors.neutral);
+    --svx-subtle: theme(colors.subtle);
+    --svx-line: theme(colors.line);
+  }
   body {
     @apply bg-paper text-ink antialiased;
     line-break: strict;
