@@ -1,0 +1,30 @@
+{
+  "name": "svx-kit",
+  "description": "文章（svx）に数式と図を置いて画面にする道具一式。文章の組み立てや共通の見た目を直すときに開く",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./vite": "./vite.ts",
+    "./palette": "./palette.ts",
+    "./look.css": "./look.css",
+    "./plot": "./plot.ts",
+    "./mermaid": "./mermaid.ts",
+    "./Card.svelte": "./Card.svelte"
+  },
+  "dependencies": {
+    "@observablehq/plot": "0.6.17",
+    "@sveltejs/vite-plugin-svelte": "7.3.0",
+    "@tailwindcss/typography": "0.5.20",
+    "@tailwindcss/vite": "4.3.3",
+    "katex": "0.18.7",
+    "mdsvex": "1.1.0",
+    "mermaid": "11.17.2",
+    "tailwindcss": "4.3.3",
+    "yaml": "2.9.1"
+  },
+  "peerDependencies": {
+    "svelte": "^5.57.0",
+    "vite": "^8.3.0"
+  }
+}

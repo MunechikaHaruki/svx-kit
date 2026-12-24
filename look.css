@@ -1,0 +1,79 @@
+/* 文章と図の見た目。使う側は自分の CSS の先頭でこれを @import し、クラスを拾う置き場を @source で足す。
+   ここに置くのは、文章の列の組版と、二つ以上の使う側が揃えて使うものだけ。片方だけの見た目は使う側に書く。 */
+@import 'tailwindcss' source(none);
+@plugin '@tailwindcss/typography';
+
+/* 部品（Card、mermaid）が使うクラス */
+@source './*.{svelte,ts}';
+
+/* 色は palette.ts が持ち、Tailwind はその書き出しから読む */
+@config './palette.ts';
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+}
+
+@layer base {
+  /* Plot の図の描画域の高さの目安（plot.ts の plot が読む）。幅いっぱいの画面では低くし、Card を 2 列に並べても 1 画面に 2 段入るようにする */
+  :root {
+    --plot-height: 250;
+  }
+  body {
+    @apply bg-paper text-ink antialiased;
+    line-break: strict;
+  }
+  ::selection {
+    @apply bg-green/20;
+  }
+  /* 見出しと題は文節で折る（対応するブラウザだけ） */
+  h1,
+  h2,
+  h3,
+  h4 {
+    word-break: auto-phrase;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* 操作欄の一つ。Card の controls か操作列に置く。
+     スライダー  <label class="control"><span>名前<output>{表示}</output></span><input type="range" bind:value … /></label>
+     選択欄      <label class="control"><span>名前</span><select bind:value>…</select></label>
+     複数の選択  <fieldset class="control"><legend>名前</legend><div><label><input type="checkbox" bind:group … />項目</label>…</div></fieldset> */
+  .control {
+    @apply flex min-w-48 flex-1 flex-col gap-2;
+  }
+  .control > span,
+  .control > legend {
+    @apply flex items-baseline justify-between gap-3 text-xs font-medium text-subtle;
+  }
+  .control > legend {
+    @apply mb-2;
+  }
+  .control output {
+    @apply text-sm font-semibold tabular-nums text-green;
+  }
+  .control select {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .control input[type='range'] {
+    @apply w-full accent-green disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .control > div {
+    @apply flex flex-wrap gap-x-4 gap-y-2;
+  }
+  .control > div > label {
+    @apply flex items-center gap-1.5 text-sm;
+  }
+  .control input[type='checkbox'] {
+    @apply accent-green;
+  }
+  /* 文章の本文の組版。読む文章の列を包む */
+  .prose-column {
+    @apply prose prose-stone mx-auto max-w-3xl leading-loose prose-headings:text-ink prose-headings:tracking-tight prose-h2:border-t prose-h2:border-line prose-h2:pt-6 prose-a:text-green prose-a:decoration-green/35 prose-a:underline-offset-4 prose-a:transition-colors hover:prose-a:decoration-green prose-code:rounded prose-code:bg-line/50 prose-code:px-1 prose-code:py-0.5 prose-code:font-medium prose-code:before:content-none prose-code:after:content-none prose-pre:bg-ink prose-th:text-xs prose-th:font-semibold prose-th:text-subtle prose-hr:border-line [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_section[aria-label]]:my-8 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden;
+  }
+  /* 操作の補足 */
+  .note {
+    @apply text-xs leading-7 text-subtle;
+  }
+}
