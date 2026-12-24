@@ -18,6 +18,9 @@ export const PALETTE = {
   line: '#dce1d8',
 } as const;
 
+/** スライドの色。beamer の既定のテーマの structure（rgb 0.2, 0.2, 0.7）と alert（red）。 */
+export const BEAMER = { structure: 'rgb(51 51 179)', alert: 'rgb(255 0 0)' } as const;
+
 /** 折れ線と曲線の系列の色。並べた順に使う。 */
 export const SERIES = [
   '#1f2a26',

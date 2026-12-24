@@ -1,6 +1,6 @@
 {
   "name": "svx-kit",
-  "description": "文章（svx）に数式と図を置いて画面にする道具一式。文章の組み立てや共通の見た目を直すときに開く",
+  "description": "文章（svx）を、数式と図を置いた画面とスライドにする道具一式。文章の組み立てや共通の見た目を直すときに開く",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,15 @@
     "./palette": "./palette.ts",
     "./look.css": "./look.css",
     "./plot": "./plot.ts",
-    "./mermaid": "./mermaid.ts",
-    "./Card.svelte": "./Card.svelte"
+    "./Card.svelte": "./Card.svelte",
+    "./tex": "./tex.ts",
+    "./Deck.svelte": "./slides/Deck.svelte",
+    "./slides/files": "./slides/files.ts",
+    "./slides/voice": "./slides/voice.ts",
+    "./slides/talk": "./slides/talk.ts",
+    "./slides/script": "./slides/script.ts",
+    "./slides/export": "./slides/export.ts",
+    "./slides/video": "./slides/video.ts"
   },
   "dependencies": {
     "@observablehq/plot": "0.6.17",
@@ -19,9 +26,11 @@
     "@tailwindcss/vite": "4.3.3",
     "katex": "0.18.7",
     "mdsvex": "1.1.0",
-    "mermaid": "11.17.2",
+    "pdf-lib": "1.17.1",
+    "playwright-core": "1.65.2",
     "tailwindcss": "4.3.3",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "svelte": "^5.57.0",

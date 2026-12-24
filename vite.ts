@@ -6,8 +6,9 @@ import katex from 'katex';
 import { mdsvex } from 'mdsvex';
 import { katex_math } from 'mdsvex/math';
 import { readFileSync } from 'node:fs';
-import type { PluginOption, ViteDevServer } from 'vite';
+import type { Plugin, PluginOption, ViteDevServer } from 'vite';
 import { parseAllDocuments } from 'yaml';
+import { ownWrites } from './own-writes.ts';
 
 /** YAML の import を Bun と同じ値にする（マージキー <<: も Bun と同じく展開する）。文書が一つならその値、frontmatter の付いたもののように二つ以上なら文書の配列。?raw は Vite の既定のまま文字列。 */
 const yamlLikeBun = {
@@ -72,11 +73,30 @@ const regroupGlobs = (pages: RegExp) => ({
   },
 });
 
+/**
+ * 画面が自分でファイルに書いたとき（スライドの原稿。./slides/script.ts）は、書いた画面がもう新しい中身なので描き直さない。打っている途中のカーソルが外れるため。
+ * ファイルの中身が書いたものと違えば、ほかから書き換えられたものとして普通に描き直す。
+ */
+const keepOwnWrites: Plugin = {
+  name: 'keep-own-writes',
+  hotUpdate: {
+    order: 'pre',
+    async handler({ file, read }) {
+      if (!ownWrites.has(file)) return;
+      if ((await read()) === ownWrites.get(file)) return [];
+      ownWrites.delete(file);
+    },
+  },
+};
+
 /** 図の依存は開いてから見つけると組み直しで一度読み込みに失敗するので、起動のときに用意する。道具そのものは TS と Svelte のまま配るので、まとめない。 */
 const figureDeps = {
   name: 'svx-kit-deps',
   config: () => ({
-    optimizeDeps: { include: ['svx-kit > mermaid', 'svx-kit > @observablehq/plot'], exclude: ['svx-kit'] },
+    optimizeDeps: {
+      include: ['svx-kit > @observablehq/plot', 'svx-kit > katex'],
+      exclude: ['svx-kit'],
+    },
   }),
 };
 
@@ -89,6 +109,7 @@ export function svx({ pages }: { pages?: RegExp } = {}): PluginOption[] {
     mdsvex({ extensions: ['.svx'], math: katex_math(katex, { output: 'html' }), highlight: false }),
     yamlLikeBun,
     svelte({ configFile: false, extensions: ['.svelte', '.svx'] }),
+    keepOwnWrites,
     pages && regroupGlobs(pages),
   ];
 }

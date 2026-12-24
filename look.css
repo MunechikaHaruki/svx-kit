@@ -3,8 +3,9 @@
 @import 'tailwindcss' source(none);
 @plugin '@tailwindcss/typography';
 
-/* 部品（Card、mermaid）が使うクラス */
+/* 部品（カード、図、スライド）が使うクラス */
 @source './*.{svelte,ts}';
+@source './slides/*.{svelte,ts}';
 
 /* 色は palette.ts が持ち、Tailwind はその書き出しから読む */
 @config './palette.ts';
