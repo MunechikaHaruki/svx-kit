@@ -44,8 +44,6 @@ export default defineConfig({ plugins: [svx()] });
 import { svx } from 'svx-kit/vite'; // svx、数式（$…$ と $$…$$）、YAML、Tailwind の組み立て
 import { PALETTE, SERIES } from 'svx-kit/palette'; // 図と画面の色
 import Card from 'svx-kit/Card.svelte'; // 図のカード
-import { plot, PLOT_BASE } from 'svx-kit/plot'; // Observable Plot の図を描く土台
-import { tex, eq, math, texText } from 'svx-kit/tex'; // 部品の中の数式
 ```
 
 `look.css` が持つのは、文章の列 `.prose-column`、操作欄 `.control`、補足 `.note` と、色の名前（Tailwind では `text-green`、素の CSS では `var(--svx-green)` など）。
@@ -73,10 +71,10 @@ frontmatter に `slides: true` を書いた svx は、本文を `---` で区切�
 
 ## 入れるものの線引き
 
-入れるのは、svx を画面にするための三つだけ：組み立て（`vite`、`look.css`）、図の土台（色、カード、Plot、数式）、スライド。
+入れるのは、svx を画面にするための三つだけ：組み立て（`vite`、`look.css`）、図の枠（色、カード）、スライド。
 
 - 三つのどれでもないものは、二か所で使っていても入れない。使う側がそれぞれ持つ。
-- 図の土台でも、一か所でしか使わないものは使う側に置く。
+- 図の枠でも、一か所でしか使わないものは使う側に置く。グラフの描き方と、部品の中の数式は入れない（使う側が Observable Plot や KaTeX を直接使う）。
 - 一つの使う側のためだけの引数や分岐を足さない。要るなら使う側に書く。
 - `look.css` の `.control`・`.note`・`.prose-column` は名前だけで効き、改名しても検査に掛からない。改名するときは使う側を全部探す。
 

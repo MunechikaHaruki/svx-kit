@@ -15,10 +15,6 @@
 }
 
 @layer base {
-  /* Plot の図の描画域の高さの目安（plot.ts の plot が読む）。幅いっぱいの画面では低くし、Card を 2 列に並べても 1 画面に 2 段入るようにする */
-  :root {
-    --plot-height: 250;
-  }
   /* 素の CSS から引く色。値は palette.ts から作る */
   :root {
     --svx-paper: theme(colors.paper);

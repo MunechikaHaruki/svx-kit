@@ -89,21 +89,16 @@ const keepOwnWrites: Plugin = {
   },
 };
 
-/** 図の依存は開いてから見つけると組み直しで一度読み込みに失敗するので、起動のときに用意する。道具そのものは TS と Svelte のまま配るので、まとめない。 */
-const figureDeps = {
-  name: 'svx-kit-deps',
-  config: () => ({
-    optimizeDeps: {
-      include: ['svx-kit > @observablehq/plot', 'svx-kit > katex'],
-      exclude: ['svx-kit'],
-    },
-  }),
+/** 道具そのものは TS と Svelte のまま配るので、Vite の先読みでまとめない。 */
+const asSource = {
+  name: 'svx-kit-as-source',
+  config: () => ({ optimizeDeps: { exclude: ['svx-kit'] } }),
 };
 
 /** 文章を組む Vite の plugin 一式。pages は import.meta.glob で並べるページのパスの形（足したときに目次へ出す）で、省けば組み直さない。 */
 export function svx({ pages }: { pages?: RegExp } = {}): PluginOption[] {
   return [
-    figureDeps,
+    asSource,
     tailwindcss(),
     dollarMath,
     mdsvex({ extensions: ['.svx'], math: katex_math(katex, { output: 'html' }), highlight: false }),

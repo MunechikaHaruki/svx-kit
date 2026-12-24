@@ -8,9 +8,7 @@
     "./vite": "./vite.ts",
     "./palette": "./palette.ts",
     "./look.css": "./look.css",
-    "./plot": "./plot.ts",
     "./Card.svelte": "./Card.svelte",
-    "./tex": "./tex.ts",
     "./Deck.svelte": "./slides/Deck.svelte",
     "./slides/files": "./slides/files.ts",
     "./slides/voice": "./slides/voice.ts",
@@ -20,7 +18,6 @@
     "./slides/video": "./slides/video.ts"
   },
   "dependencies": {
-    "@observablehq/plot": "0.6.17",
     "@sveltejs/vite-plugin-svelte": "7.3.0",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
