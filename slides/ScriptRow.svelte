@@ -1,12 +1,15 @@
 <!--
   スライド 1 枚の原稿の欄。左のボタンでその 1 枚を読み、右で原稿を直す。読んでいる文には色を敷く。
   ⌘Enter（Ctrl+Enter）はカーソルのある文から読み、読んでいる間は止める。Esc も止める。
+  声を文字にする口があれば、区切りの見出しごとに右端にマイクを出し、その区切りを言い直せる（./dictation.svelte.ts、欄は ./DictationPanel.svelte）。
   textarea の中には色を敷けないので、同じ文字組の写し（.mirror）を後ろに重ね、高さも写しに合わせる。
 -->
 <script lang="ts">
-  import { sentences } from './voice.ts';
+  import type { Dictation } from './dictation.svelte.ts';
+  import DictationPanel from './DictationPanel.svelte';
+  import { passages, sentences } from './voice.ts';
 
-  /** at は何枚目か（0 始まり）、seconds は読む長さ（分からなければ無し）、now は読んでいる文の番号（読んでいなければ -1）、playing はこの 1 枚を読む途中か、speaks は声があるか。onread は何文目から読むか。 */
+  /** at は何枚目か（0 始まり）、seconds は読む長さ（分からなければ無し）、now は読んでいる文の番号（読んでいなければ -1）、playing はこの 1 枚を読む途中か、speaks は声があるか、dictation は声で言い直す状態（無ければマイクを出さない）、ondictate は何番目の区切りを言い直すか。onread は何文目から読むか。 */
   let {
     at,
     text,
@@ -15,6 +18,8 @@
     playing,
     editable,
     speaks,
+    dictation,
+    ondictate,
     onedit,
     onleave,
     onread,
@@ -27,6 +32,8 @@
     playing: boolean;
     editable: boolean;
     speaks: boolean;
+    dictation: Dictation | undefined;
+    ondictate: (part: number) => void;
     onedit: (text: string) => void;
     onleave: () => void;
     onread: (from: number) => void;
@@ -35,6 +42,8 @@
 
   const lines = $derived(sentences(text));
   const lit = $derived(lines[now]);
+  /** 区切りごとの、マイクを置く行までの原稿（見出しの行の頭まで。見出しが無ければ本文の頭まで）。 */
+  const marks = $derived(passages(text).map(({ title, start }) => ({ title, before: text.slice(0, title ? text.lastIndexOf('###', start) : start) })));
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }): void {
     if (event.isComposing) return;
@@ -55,11 +64,24 @@
       <span>{playing ? '■' : '▶'}</span><span>{lines.length > 0 && seconds ? seconds : '–:––'}</span>
     </button>
   {/if}
-  <div class="paper">
+  <div class="sheet">
+  <div class={['paper', { mics: dictation }]}>
     <div class="mirror" aria-hidden="true">
       {#if lit}{text.slice(0, lit.start)}<mark>{text.slice(lit.start, lit.end)}</mark>{text.slice(lit.end)}{:else}{text}{/if}&#8203;
     </div>
     <textarea value={text} readonly={!editable} spellcheck="false" aria-label={`${at + 1} 枚目の原稿`} placeholder={editable ? '原稿' : ''} oninput={e => onedit(e.currentTarget.value)} onblur={onleave} {onkeydown}></textarea>
+    {#if dictation}
+      {#each marks as { title, before }, part (part)}
+        <!-- 同じ文字組の写しをもう一枚重ね、見出しの行の高さにマイクを置く -->
+        <div class="mirror over">
+          <span aria-hidden="true">{before}</span><button type="button" class="mic" disabled={!dictation.free} title="この区切りを声で言い直す" aria-label={`${title || `${at + 1} 枚目`}を声で言い直す`} onclick={() => ondictate(part)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          </button>
+        </div>
+      {/each}
+    {/if}
+  </div>
+  {#if dictation?.at === at}<DictationPanel {dictation} />{/if}
   </div>
 </div>
 
@@ -83,10 +105,12 @@
   button:disabled {
     opacity: 0.4;
   }
-  .paper {
-    position: relative;
+  .sheet {
     flex: 1;
     min-width: 0;
+  }
+  .paper {
+    position: relative;
   }
   /* 写しと textarea は、文字の位置が 1 px もずれないよう同じ組み方にする */
   .mirror,
@@ -107,6 +131,31 @@
   .mirror {
     min-height: calc(1.8rem + 0.6rem + 2px);
     color: transparent;
+  }
+  .paper.mics :is(.mirror, textarea) {
+    padding-right: 3rem;
+  }
+  .over {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* 高さは書かれた所のまま、右端に寄せる */
+  .mic {
+    position: absolute;
+    right: 0.4rem;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0.3rem;
+    pointer-events: auto;
+  }
+  .mic svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: rgb(51 51 179);
+    stroke-width: 2;
+    stroke-linecap: round;
   }
   .mirror mark {
     border-radius: 0.2rem;

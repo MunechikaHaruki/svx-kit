@@ -8,6 +8,7 @@
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF と動画は ./export.ts と ./video.ts が書き出す。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./ScriptRow.svelte）に並べ、原稿の置き場 files があればそこで直せて、手を止めると svx に書き戻す（./scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
   原稿は ### の見出しで区切れる（話すときに一目で拾う語句。前後に空行）。見出しは原稿の欄にはそのまま出し、読み上げと字幕には出さず、発表者の画面が区切りの題にする。
+  声を文字にする口 hear があれば、原稿の欄の見出しごとのマイクで、その区切りを話して差し替えられる。
   中継 relay があれば、発表している間は今の位置を送り続け（全部の原稿は変わったときだけ）、発表者の画面（iPad など）で押された「次へ・前へ」と選ばれたスライドへめくる。発表者の画面は原稿と話す予定の長さを手元に持つので、途中で中継が落ちても原稿は消えない。
   V で全画面にして、frontmatter の voice の声（VOICEVOX。./voice.ts、設定の欄は ./VoicePanel.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。読んでいる間は ← → が 1 文ずつ前後へ移り（スライドもまたぐ）、空白で一時停止と再開（止めた文の頭から）、PageUp・PageDown がめくる。E か字幕のクリックで止めて今の文を字幕の場所で直し、Enter で書き戻してその文から読み直す（Shift+Enter は改行、Tab は直さずに戻る）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
@@ -16,11 +17,12 @@
   import { onMount, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { BEAMER, PALETTE } from '../palette.ts';
+  import { Dictation } from './dictation.svelte.ts';
   import type { Files } from './files.ts';
   import ScriptRow from './ScriptRow.svelte';
   import { Scripts } from './scripts.svelte.ts';
   import type { Relay, TalkDeck, TalkSlide } from './talk.ts';
-  import { narrator, sections, sentences, type Sentence, type Voice } from './voice.ts';
+  import { type Hear, narrator, sections, sentences, type Sentence, type Voice } from './voice.ts';
   import VoicePanel from './VoicePanel.svelte';
 
   /** 原稿の無いスライドを、読み上げの途中で見せておく時間 [ms]。 */
@@ -32,14 +34,16 @@
   /** 読み上げで長さを測れないときの、原稿 1 字あたりの話す長さの見積もり [s]（今の声と速さで測った値に合わせた）。 */
   const SECONDS_PER_CHAR = 0.14;
 
-  /** name はスライドを開く URL の # の頭（files にもこの名前で頼む）、voice は原稿を読み上げる声（無ければ読み上げない）、files は原稿の置き場（無ければ原稿は読むだけ）、relay は発表者の画面への中継（無ければ送らない）、children は svx の本文。 */
-  let { name, voice, files, relay, children }: { name: string; voice?: Voice; files?: Files; relay?: Relay; children: Snippet } = $props();
+  /** name はスライドを開く URL の # の頭（files にもこの名前で頼む）、voice は原稿を読み上げる声（無ければ読み上げない）、files は原稿の置き場（無ければ原稿は読むだけ）、relay は発表者の画面への中継（無ければ送らない）、hear は声を文字にする口（無ければ言い直しのマイクを出さない）、children は svx の本文。 */
+  let { name, voice, files, relay, hear, children }: { name: string; voice?: Voice; files?: Files; relay?: Relay; hear?: Hear; children: Snippet } = $props();
 
   let source: HTMLElement;
   let stage: HTMLElement;
   let slides: HTMLElement[] = [];
   // svelte-ignore state_referenced_locally
   const scripts = new Scripts(name, voice, files);
+  // svelte-ignore state_referenced_locally
+  const dictation = hear && new Dictation(scripts, hear);
   let count = $state(0);
   /** 今のスライド（0 始まり）。スクロールで一番よく見えているもの、発表中はめくったもの。 */
   let index = $state(0);
@@ -139,6 +143,7 @@
     const onLeave = () => scripts.flush(true);
     window.addEventListener('pagehide', onLeave);
     return () => {
+      dictation?.close();
       onLeave();
       window.removeEventListener('pagehide', onLeave);
       stop();
@@ -468,7 +473,7 @@
   <div class={['deck-stage', { reading }]} bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={BEAMER.structure} style:--deck-alert={BEAMER.alert}>
     {#each scripts.texts as text, at (at)}
       {#if scripts.editable || text}
-        <ScriptRow {at} {text} seconds={seconds[at] ? clock(seconds[at]) : undefined} now={now?.at === at ? now.line : -1} playing={solo === at} editable={scripts.editable} speaks={reader !== undefined} onedit={next => scripts.edit(at, next)} onleave={() => scripts.flush()} onread={from => void readOne(at, from)} onstop={stop} />
+        <ScriptRow {at} {text} seconds={seconds[at] ? clock(seconds[at]) : undefined} now={now?.at === at ? now.line : -1} playing={solo === at} editable={scripts.editable} speaks={reader !== undefined} dictation={scripts.editable ? dictation : undefined} ondictate={part => (stop(), void dictation?.start(at, part))} onedit={next => scripts.edit(at, next)} onleave={() => scripts.flush()} onread={from => void readOne(at, from)} onstop={stop} />
       {/if}
     {/each}
     {#if reading && editing}

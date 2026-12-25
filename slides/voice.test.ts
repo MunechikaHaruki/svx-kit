@@ -1,6 +1,6 @@
 // 読み上げの、エンジンを呼ばない部分の検査：文の分け方、読みの置き換え、長さ。
 import { expect, test } from 'bun:test';
-import { paced, secondsOf, sections, sentences, spoken } from './voice.ts';
+import { paced, passages, secondsOf, sections, sentences, spoken, withPassage } from './voice.ts';
 
 test('原稿は文ごとに分け、文の途中の改行は詰める', () => {
   const texts = (script: string) => sentences(script).map(s => s.text);
@@ -31,6 +31,18 @@ test('区切りの見出しは文に入らず、その下の最初の文を指�
     { title: '二つ目', line: 3 },
   ]);
   expect(sections('### 見出しだけ')).toEqual([{ title: '見出しだけ', line: 0 }]);
+});
+
+test('区切りの本文だけを替え、見出しとほかの区切りは変えない', () => {
+  const script = '### 一つ目\n\n文。続き。\n\n### 二つ目\n\n終わり。';
+  const [first, second] = passages(script);
+  expect(passages(script).map(p => script.slice(p.start, p.end))).toEqual(['文。続き。', '終わり。']);
+  expect(withPassage(script, first!, '$& 替えた。\n')).toBe(script.replace('文。続き。', () => '$& 替えた。'));
+  expect(withPassage(script, second!, '替えた。')).toBe(script.replace('終わり。', '替えた。'));
+  expect(passages('前置き。\n### 題').map(p => p.title)).toEqual(['', '題']);
+  expect(withPassage('### 題', passages('### 題')[0]!, '文。')).toBe('### 題\n\n文。');
+  for (const plain of ['', '見出しなし。'])
+    expect(passages(plain)).toEqual([{ title: '', start: 0, end: plain.length }]);
 });
 
 test('読みは長い語から置き換える', () => {

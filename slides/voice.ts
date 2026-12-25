@@ -11,6 +11,9 @@ export type Voice = {
   readings?: Record<string, string>;
 };
 
+/** 声を文字にする口。sound は 16 kHz・16 bit・モノラルの音、terms は出てきそうな用語。空の音は「これから話す」の合図で、支度だけして空を返す。 */
+export type Hear = (sound: Int16Array, terms: string[]) => Promise<string>;
+
 /** 音の設計図（audio_query の答え）のうち、長さを出すのに読む欄。長さは秒で、speedScale で割る前の値。 */
 type Mora = { consonant_length: number | null; vowel_length: number };
 export type Query = {
@@ -39,6 +42,31 @@ export function sections(script: string): Section[] {
     title: title!.trim(),
     line: starts.filter(start => start < index).length,
   }));
+}
+
+/** 原稿の区切りの本文。title は見出し（最初の見出しより前か、見出しの無い原稿なら空）、start と end は原稿の中の位置（前後の空白は含まない）。 */
+export type Passage = { title: string; start: number; end: number };
+
+/** 原稿を区切りごとの本文に分ける。見出しの無い原稿は、全部で 1 つ。 */
+export function passages(script: string): Passage[] {
+  const heads = Array.from(script.matchAll(HEADING), ({ 0: line, 1: title, index }) => ({
+    title: title!.trim(),
+    from: index,
+    body: index + line.length,
+  }));
+  const found = [{ title: '', from: 0, body: 0 }, ...heads].map(({ title, body }, i) => {
+    const raw = script.slice(body, heads[i]?.from);
+    const text = raw.trim();
+    const start = text ? body + raw.indexOf(text) : body;
+    return { title, start, end: start + text.length };
+  });
+  return found.filter((p, i) => i > 0 || heads.length === 0 || p.end > p.start);
+}
+
+/** 区切り 1 つの本文を body に替えた原稿。 */
+export function withPassage(script: string, { title, start, end }: Passage, body: string): string {
+  const gap = title && start === end ? '\n\n' : '';
+  return script.slice(0, start) + gap + body.trim() + script.slice(end);
 }
 
 /** 原稿を文に分ける。見出しは除く。句点・？・！（と続く閉じ括弧）か空行で切り、文の途中の改行は詰めて、英単語の間の空白だけ残す。 */

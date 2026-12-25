@@ -64,6 +64,7 @@ frontmatter に `slides: true` を書いた svx は、本文を `---` で区切�
 
 - `voice` があれば、手元の VOICEVOX が原稿を読み、字幕を出してめくる。
 - `files` があれば、画面で直した原稿を svx に書き戻す。サーバーの側は `svx-kit/slides/script` の `scriptsIn` で作る。
+- `hear`（声を文字にする関数）があれば、原稿の区切りごとのマイクで、話した文に差し替えられる。
 - `relay` があれば、発表中の位置と原稿を別の端末の発表者の画面へ送り、そこからめくれる。中継と発表者の画面は使う側が持つ（形は `svx-kit/slides/talk`）。
 - `svx-kit/slides/export` が PDF と画像、`svx-kit/slides/video` が字幕と読み上げの付いた動画を書き出す（手元の Google Chrome と ffmpeg を使う）。
 
