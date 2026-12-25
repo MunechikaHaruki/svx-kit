@@ -25,14 +25,6 @@ const ChangeShape = z.union([
 ]);
 
 const ASIDE = /<aside>\s*([\s\S]*?)\s*<\/aside>/;
-/** 話すときの要点。原稿とは別の <aside class="points"> の箇条書きで、画面からは書き換えない。 */
-const POINTS = /<aside class="points">\s*([\s\S]*?)\s*<\/aside>/;
-
-/** スライド 1 枚の要点（箇条書きの行）。無ければ空。 */
-function pointsOf(part: string): string[] {
-  return (POINTS.exec(part)?.[1] ?? '').split('\n').flatMap(line => /^\s*-\s+(.+)$/.exec(line)?.[1]?.trim() ?? []);
-}
-
 /** svx を --- だけの行で割る。parts[1] が frontmatter、slides は中身のあるスライドの parts での番号。 */
 function cut(source: string): { parts: string[]; slides: number[] } {
   const parts = source.split(/^---$/m);
@@ -46,24 +38,13 @@ export function readScript(source: string): Written {
   return { scripts: slides.map(i => ASIDE.exec(parts[i]!)?.[1] ?? ''), voice };
 }
 
-/** svx の要点を、スライドの順に。 */
-export function readPoints(source: string): string[][] {
-  const { parts, slides } = cut(source);
-  return slides.map(i => pointsOf(parts[i]!));
-}
-
-/** 原稿を人に読んでもらうための文字（1 枚ごとに番号と見出し、要点があれば「・」で並べて空行、その下に原稿。原稿の無いスライドは「（原稿なし）」）。 */
+/** 原稿を人に読んでもらうための文字（1 枚ごとに番号と題、その下に原稿。原稿の区切りの見出しは【】で囲む。原稿の無いスライドは「（原稿なし）」）。 */
 export function plainScript(source: string): string {
   const { parts, slides } = cut(source);
   const blocks = slides.map((i, at) => {
     const title = /^#{1,2}\s+(.+)$/m.exec(parts[i]!)?.[1]?.trim() ?? '';
-    const points = pointsOf(parts[i]!).map(point => `・${point}`);
-    const text = ASIDE.exec(parts[i]!)?.[1]?.trim() ?? '';
-    return [
-      `[${at + 1} / ${slides.length}] ${title}`,
-      ...(points.length > 0 ? [...points, ''] : []),
-      text || '（原稿なし）',
-    ].join('\n');
+    const text = (ASIDE.exec(parts[i]!)?.[1]?.trim() ?? '').replace(/^###[ \t]+(.+)$/gm, '【$1】');
+    return `[${at + 1} / ${slides.length}] ${title}\n${text || '（原稿なし）'}`;
   });
   return `${blocks.join('\n\n')}\n`;
 }

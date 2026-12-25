@@ -7,7 +7,7 @@
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
   F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF と動画は ./export.ts と ./video.ts が書き出す。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./ScriptRow.svelte）に並べ、原稿の置き場 files があればそこで直せて、手を止めると svx に書き戻す（./scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
-  話すときの要点は、原稿とは別の <aside class="points"> に箇条書きで書く（語句だけを少なく）。スライドにも原稿の欄にも出さず、読み上げもせず、発表中に発表者の画面へ渡すだけ。
+  原稿は ### の見出しで区切れる（話すときに一目で拾う語句。前後に空行）。見出しは原稿の欄にはそのまま出し、読み上げと字幕には出さず、発表者の画面が区切りの題にする。
   中継 relay があれば、発表している間は今の位置を送り続け（全部の原稿は変わったときだけ）、発表者の画面（iPad など）で押された「次へ・前へ」と選ばれたスライドへめくる。発表者の画面は原稿と話す予定の長さを手元に持つので、途中で中継が落ちても原稿は消えない。
   V で全画面にして、frontmatter の voice の声（VOICEVOX。./voice.ts、設定の欄は ./VoicePanel.svelte）が今のスライドから原稿を読み、字幕を出し、読み終えたらめくる。読んでいる間は ← → が 1 文ずつ前後へ移り（スライドもまたぐ）、空白で一時停止と再開（止めた文の頭から）、PageUp・PageDown がめくる。E か字幕のクリックで止めて今の文を字幕の場所で直し、Enter で書き戻してその文から読み直す（Shift+Enter は改行、Tab は直さずに戻る）。
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
@@ -20,7 +20,7 @@
   import ScriptRow from './ScriptRow.svelte';
   import { Scripts } from './scripts.svelte.ts';
   import type { Relay, TalkDeck, TalkSlide } from './talk.ts';
-  import { narrator, sentences, type Sentence, type Voice } from './voice.ts';
+  import { narrator, sections, sentences, type Sentence, type Voice } from './voice.ts';
   import VoicePanel from './VoicePanel.svelte';
 
   /** 原稿の無いスライドを、読み上げの途中で見せておく時間 [ms]。 */
@@ -38,8 +38,6 @@
   let source: HTMLElement;
   let stage: HTMLElement;
   let slides: HTMLElement[] = [];
-  /** スライドごとの要点（iPad へ渡すだけで、この画面には出さない）。 */
-  let points: string[][] = [];
   // svelte-ignore state_referenced_locally
   const scripts = new Scripts(name, voice, files);
   let count = $state(0);
@@ -60,6 +58,11 @@
   let paused = $state(false);
   let editing = $state<{ at: number; line: number; start: number; end: number; draft: string } | null>(null);
 
+  /** 組んだ原稿 aside を、書いたときの形（見出しは ### の行）の文字に戻す。 */
+  function scriptText(aside: HTMLElement): string {
+    aside.querySelectorAll('h3').forEach(heading => (heading.textContent = `\n### ${heading.textContent}\n`));
+    return (aside.textContent ?? '').trim();
+  }
   /** 要素の見えている字（KaTeX の読み上げ用の MathML を除く）。 */
   function visibleText(element: Element): string {
     const copy = element.cloneNode(true) as HTMLElement;
@@ -67,8 +70,8 @@
     return (copy.textContent ?? '').replace(/​/g, '').trim();
   }
 
-  /** 本文の要素を <hr> で区切り、区切りごとに section.slide に移す。直下の <aside>（原稿）と <aside class="points">（要点）は抜いて、原稿の文字と要点の並びを返す。中身の無い区切りは捨てる。 */
-  function split(): { slides: HTMLElement[]; texts: string[]; points: string[][] } {
+  /** 本文の要素を <hr> で区切り、区切りごとに section.slide に移す。直下の <aside>（原稿）は抜いて、その文字を返す。中身の無い区切りは捨てる。 */
+  function split(): { slides: HTMLElement[]; texts: string[] } {
     const groups: Node[][] = [[]];
     for (const node of Array.from(source.childNodes)) {
       if (node instanceof HTMLHRElement) groups.push([]);
@@ -76,18 +79,14 @@
     }
     const filled = groups.filter(g => g.some(n => n instanceof Element || (n.textContent ?? '').trim() !== ''));
     const texts: string[] = [];
-    const points: string[][] = [];
     const made = filled.map((group, i) => {
       const slide = document.createElement('section');
       slide.className = 'slide';
       const body = document.createElement('div');
       body.className = 'slide-body';
-      const asides = group.filter((n): n is HTMLElement => n instanceof HTMLElement && n.tagName === 'ASIDE');
-      const listed = asides.find(n => n.classList.contains('points'));
-      const aside = asides.find(n => n !== listed);
-      body.append(...group.filter(n => !asides.includes(n as HTMLElement)));
-      texts.push((aside?.textContent ?? '').trim());
-      points.push(listed ? Array.from(listed.querySelectorAll('li'), visibleText) : []);
+      const aside = group.find((n): n is HTMLElement => n instanceof HTMLElement && n.tagName === 'ASIDE');
+      body.append(...group.filter(n => n !== aside));
+      texts.push(aside ? scriptText(aside) : '');
       slide.append(body);
       const cover = i === 0 && body.firstElementChild?.tagName === 'H1';
       if (cover) slide.classList.add('cover');
@@ -102,13 +101,12 @@
       stage.append(slide);
       return slide;
     });
-    return { slides: made, texts, points };
+    return { slides: made, texts };
   }
 
   onMount(() => {
     const made = split();
     slides = made.slides;
-    points = made.points;
     count = slides.length;
     void scripts.start(made.texts);
     // URL の番号のスライドへ。描き直し（svx を直したとき）では、組み直す間に縮んだページのまま下の方に残らないよう、1 枚目でも合わせる
@@ -366,16 +364,17 @@
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
     return (h >>> 0).toString(16);
   }
-  /** iPad へ渡す、全部のスライドの見出しと原稿の文と要点と、話す予定の長さ（測った読む長さ、無ければ字数からの見積もりに、めくる間を足したもの。原稿が無ければ SILENT）。 */
+  /** iPad へ渡す、全部のスライドの題と原稿の文と区切りと、話す予定の長さ（測った読む長さ、無ければ字数からの見積もりに、めくる間を足したもの。原稿が無ければ SILENT）。 */
   function talkDeck(): TalkDeck {
     const titles = slides.map((_, at) => titleOf(at));
     const lines = slides.map((_, at) => linesOf(at).map(s => s.text));
+    const parts = scripts.texts.map(sections);
     const planned = lines.map((texts, at) => {
       if (texts.length === 0) return SILENT / 1000;
       const spoken = seconds[at] || texts.join('').length * SECONDS_PER_CHAR;
       return Math.round(spoken + (at > 0 ? (reader?.flip ?? 0) : 0));
     });
-    return { version: mark(JSON.stringify([titles, lines, points, planned])), titles, lines, points, seconds: planned };
+    return { version: mark(JSON.stringify([titles, lines, parts, planned])), titles, lines, sections: parts, seconds: planned };
   }
   /** at 枚目（0 始まり）へ飛ぶ。読み上げていれば、そこから読み直す。 */
   function goTo(at: number): void {

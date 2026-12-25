@@ -50,7 +50,7 @@ import Card from 'svx-kit/Card.svelte'; // 図のカード
 
 ## スライド
 
-frontmatter に `slides: true` を書いた svx は、本文を `---` で区切ったスライドになる。スライドごとの `<aside>` が原稿、`<aside class="points">` が話すときの要点。
+frontmatter に `slides: true` を書いた svx は、本文を `---` で区切ったスライドになる。スライドごとの `<aside>` が原稿、その中の `### 見出し` が原稿の区切り（読み上げず、発表者の画面の題になる）。
 
 ```svelte
 <script>

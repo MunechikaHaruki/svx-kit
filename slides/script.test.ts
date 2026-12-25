@@ -1,6 +1,6 @@
 // 原稿と声の設定の書き戻しの検査：書いたものが読め、ほかの所は変わらない。
 import { expect, test } from 'bun:test';
-import { plainScript, readPoints, readScript, withScript, withVoice } from './script.ts';
+import { plainScript, readScript, withScript, withVoice } from './script.ts';
 
 const VOICE = {
   speaker: '誰か',
@@ -77,14 +77,8 @@ test('原稿を、番号と見出しの付いた文字にする', () => {
   );
 });
 
-/** 2 枚目に要点を足した svx。 */
-const WITH_POINTS = SOURCE.replace('- 点\n', '- 点\n\n<aside class="points">\n\n- 一つ目\n- 二つ目\n\n</aside>\n');
-
-test('要点は原稿と別に読み、原稿の読み書きは要点に触らない', () => {
-  expect(readPoints(WITH_POINTS)).toEqual([[], ['一つ目', '二つ目'], []]);
-  expect(readScript(WITH_POINTS).scripts).toEqual(readScript(SOURCE).scripts);
-  const added = withScript(WITH_POINTS, 1, '', '足した。');
-  expect(readPoints(added)).toEqual(readPoints(WITH_POINTS));
-  expect(readScript(added).scripts[1]).toBe('足した。');
-  expect(plainScript(WITH_POINTS)).toContain('[2 / 3] 中身\n・一つ目\n・二つ目\n\n（原稿なし）');
+test('原稿の区切りの見出しは、原稿の一部として読み書きし、文字にするときは囲む', () => {
+  const added = withScript(SOURCE, 1, '', '### 一つ目\n\n足した。');
+  expect(readScript(added).scripts[1]).toBe('### 一つ目\n\n足した。');
+  expect(plainScript(added)).toContain('[2 / 3] 中身\n【一つ目】\n\n足した。');
 });

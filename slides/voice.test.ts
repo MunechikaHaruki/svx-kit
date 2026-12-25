@@ -1,6 +1,6 @@
 // 読み上げの、エンジンを呼ばない部分の検査：文の分け方、読みの置き換え、長さ。
 import { expect, test } from 'bun:test';
-import { paced, secondsOf, sentences, spoken } from './voice.ts';
+import { paced, secondsOf, sections, sentences, spoken } from './voice.ts';
 
 test('原稿は文ごとに分け、文の途中の改行は詰める', () => {
   const texts = (script: string) => sentences(script).map(s => s.text);
@@ -21,6 +21,16 @@ test('原稿は文ごとに分け、文の途中の改行は詰める', () => {
 test('文の位置は、原稿の中のその文を指す', () => {
   const script = '\n 一つ目の\n文。 二つ目。\n';
   expect(sentences(script).map(s => script.slice(s.start, s.end))).toEqual(['一つ目の\n文。', '二つ目。']);
+});
+
+test('区切りの見出しは文に入らず、その下の最初の文を指す', () => {
+  const script = '前置き。\n\n### 一つ目\n\n文。続き。\n### 二つ目\n終わり。\n';
+  expect(sentences(script).map(s => script.slice(s.start, s.end))).toEqual(['前置き。', '文。', '続き。', '終わり。']);
+  expect(sections(script)).toEqual([
+    { title: '一つ目', line: 1 },
+    { title: '二つ目', line: 3 },
+  ]);
+  expect(sections('### 見出しだけ')).toEqual([{ title: '見出しだけ', line: 0 }]);
 });
 
 test('読みは長い語から置き換える', () => {

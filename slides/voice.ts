@@ -26,10 +26,27 @@ const ENGINE = 'http://127.0.0.1:50021';
 /** 原稿の中の 1 文。text は字幕に出す文、start と end は原稿の中の位置（end は含まない）。 */
 export type Sentence = { text: string; start: number; end: number };
 
-/** 原稿を文に分ける。句点・？・！（と続く閉じ括弧）か空行で切り、文の途中の改行は詰めて、英単語の間の空白だけ残す。 */
+/** 原稿の区切りの見出し（### で始まる行）。読み上げず、字幕にも出さない。 */
+const HEADING = /^###[ \t]+(.+)$/gm;
+
+/** 原稿の区切り 1 つ。title は見出し、line は区切りの最初の文の番号（sentences の添字）。 */
+export type Section = { title: string; line: number };
+
+/** 原稿の区切りを、書いてある順に。 */
+export function sections(script: string): Section[] {
+  const starts = sentences(script).map(s => s.start);
+  return Array.from(script.matchAll(HEADING), ({ 1: title, index }) => ({
+    title: title!.trim(),
+    line: starts.filter(start => start < index).length,
+  }));
+}
+
+/** 原稿を文に分ける。見出しは除く。句点・？・！（と続く閉じ括弧）か空行で切り、文の途中の改行は詰めて、英単語の間の空白だけ残す。 */
 export function sentences(script: string): Sentence[] {
   const found: Sentence[] = [];
-  for (const { 0: raw, index } of script.matchAll(/(?:(?!\n\s*\n)[^。？！])+[。？！]*[」』）]*/g)) {
+  // 見出しは同じ長さの空白にして、文の位置を動かさずに空行として切る
+  const spokenPart = script.replace(HEADING, line => ' '.repeat(line.length));
+  for (const { 0: raw, index } of spokenPart.matchAll(/(?:(?!\n\s*\n)[^。？！])+[。？！]*[」』）]*/g)) {
     const start = index + raw.length - raw.trimStart().length;
     const text = raw
       .trim()
