@@ -5,7 +5,7 @@
 
   見た目は beamer の既定のテーマに寄せる（構造の色は beamer の structure の青、箇条書きは青い三角）。
   1 枚目が # の題で始まれば表紙（中央寄せ）にする。本文のスライドは ## を左上の見出しにし、右下に番号を置く（表紙には置かない）。飾りは置かない。<div class="cols"> で 2 段組み、<strong> は beamer の alert の赤。
-  F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指す。PDF と動画は ./export.ts と ./video.ts が書き出す。
+  F で全画面の発表になり、← → でめくる。URL の #<名前>/<番号>（1 始まり）で何枚目かを指し、開いたまま # の番号を替えても、その枚へ移る。PDF と動画は ./export.ts と ./video.ts が書き出す。
   原稿は、スライドごとに <aside> の中に書く（前後に空行）。スライドには出さず、すぐ下の欄（./ScriptRow.svelte）に並べ、原稿の置き場 files があればそこで直せて、手を止めると svx に書き戻す（./scripts.svelte.ts）。欄のボタンはその 1 枚だけを、全画面にせずに読む。
   原稿は ### の見出しで区切れる（話すときに一目で拾う語句。前後に空行）。見出しは原稿の欄にはそのまま出し、読み上げと字幕には出さず、発表者の画面が区切りの題にする。
   声を文字にする口 hear があれば、原稿の欄の見出しごとのマイクで、その区切りを話して差し替えられる。
@@ -14,7 +14,7 @@
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { BEAMER, PALETTE } from '../palette.ts';
   import { Dictation } from './dictation.svelte.ts';
@@ -34,8 +34,8 @@
   /** 読み上げで長さを測れないときの、原稿 1 字あたりの話す長さの見積もり [s]（今の声と速さで測った値に合わせた）。 */
   const SECONDS_PER_CHAR = 0.14;
 
-  /** name はスライドを開く URL の # の頭（files にもこの名前で頼む）、voice は原稿を読み上げる声（無ければ読み上げない）、files は原稿の置き場（無ければ原稿は読むだけ）、relay は発表者の画面への中継（無ければ送らない）、hear は声を文字にする口（無ければ言い直しのマイクを出さない）、children は svx の本文。 */
-  let { name, voice, files, relay, hear, children }: { name: string; voice?: Voice; files?: Files; relay?: Relay; hear?: Hear; children: Snippet } = $props();
+  /** name はスライドを開く URL の # の頭（files にもこの名前で頼む）、voice は原稿を読み上げる声（無ければ読み上げない）、files は原稿の置き場（無ければ原稿は読むだけ）、relay は発表者の画面への中継（無ければ送らない）、hear は声を文字にする口（無ければ言い直しのマイクを出さない）、below はスライド（0 始まりの番号）のすぐ下に置くもの（全画面では出さない）、children は svx の本文。 */
+  let { name, voice, files, relay, hear, below, children }: { name: string; voice?: Voice; files?: Files; relay?: Relay; hear?: Hear; below?: Snippet<[number]>; children: Snippet } = $props();
 
   let source: HTMLElement;
   let stage: HTMLElement;
@@ -47,6 +47,8 @@
   let count = $state(0);
   /** 今のスライド（0 始まり）。スクロールで一番よく見えているもの、発表中はめくったもの。 */
   let index = $state(0);
+  /** 上に留めた操作の列の高さ [px]。幅が狭いと折り返して高くなるので、測ってその下に頭をそろえる。 */
+  let controls = $state(0);
   let presenting = $state(false);
   /** 全画面で通しで読んでいるか。 */
   let reading = $state(false);
@@ -112,11 +114,19 @@
     const made = split();
     slides = made.slides;
     count = slides.length;
-    void scripts.start(made.texts);
     // URL の番号のスライドへ。描き直し（svx を直したとき）では、組み直す間に縮んだページのまま下の方に残らないよう、1 枚目でも合わせる
     const wanted = Math.min((Number(decodeURIComponent(location.hash.slice(1)).slice(name.length + 1)) || 1) - 1, count - 1);
     index = wanted;
     slides[wanted]?.scrollIntoView({ block: 'start' });
+    // 原稿が入ると高さが変わるので、入ってからもう一度合わせる。その間に # で別の枚へ移っていたら、そちらに
+    let target = wanted;
+    const onMove = () => (target = index);
+    window.addEventListener('hashchange', onMove);
+    void scripts.start(made.texts).then(async () => {
+      await tick();
+      window.removeEventListener('hashchange', onMove);
+      if (!presenting) jump(target + 1);
+    });
     // スクロールで一番よく見えているスライドを今のスライドにする
     /** スライドごとの見えている割合（slides と同じ並び）。 */
     const seen: number[] = [];
@@ -356,6 +366,12 @@
     index = to;
     slides[to]?.scrollIntoView({ block: 'start' });
   }
+  /** URL の # の番号が外から替わったら（リンクか、置いた画面の合図）、そのスライドへ移る。ほかの名前の # は見ない。 */
+  function onHash(): void {
+    const hash = decodeURIComponent(location.hash.slice(1));
+    const wanted = hash.startsWith(`${name}/`) ? Number(hash.slice(name.length + 1)) : NaN;
+    if (wanted !== index + 1) jump(wanted);
+  }
   /** 発表を始めた時刻 [ms]。iPad の画面の時計の起点。 */
   let started = 0;
   /** at 枚目の見出しの文字。数式は見えている字だけを取る（KaTeX の読み上げ用の MathML を除く）。 */
@@ -442,10 +458,10 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onhashchange={onHash} />
 
-<div class="deck flex flex-col gap-3">
-  <div class="deck-controls flex flex-wrap items-center gap-x-3 gap-y-2 bg-paper text-sm">
+<div class="deck flex flex-col gap-3" style:--deck-controls="{controls}px">
+  <div bind:offsetHeight={controls} class="deck-controls flex flex-wrap items-center gap-x-3 gap-y-2 bg-paper text-sm">
     <button type="button" onclick={present}>発表（F）</button>
     <label class="inline-flex items-center gap-1">
       <input
@@ -472,6 +488,7 @@
   </div>
   <div class={['deck-stage', { reading }]} bind:this={stage} style:--deck-ink={PALETTE.ink} style:--deck-accent={BEAMER.structure} style:--deck-alert={BEAMER.alert}>
     {#each scripts.texts as text, at (at)}
+      {#if below}<div class="slide-below" style:order={2 * at + 1}>{@render below(at)}</div>{/if}
       {#if scripts.editable || text}
         <ScriptRow {at} {text} seconds={seconds[at] ? clock(seconds[at]) : undefined} now={now?.at === at ? now.line : -1} playing={solo === at} editable={scripts.editable} speaks={reader !== undefined} dictation={scripts.editable ? dictation : undefined} ondictate={part => (stop(), void dictation?.start(at, part))} onedit={next => scripts.edit(at, next)} onleave={() => scripts.flush()} onread={from => void readOne(at, from)} onstop={stop} />
       {/if}
@@ -533,7 +550,7 @@
     background: white;
     box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
     color: var(--deck-ink);
-    scroll-margin-top: 4rem;
+    scroll-margin-top: calc(var(--deck-controls) + 0.5rem);
   }
   .deck-stage :global(.slide-body) {
     position: absolute;
@@ -657,6 +674,7 @@
     z-index: 10;
     padding: 0.5rem 0;
   }
+  .deck-stage:fullscreen .slide-below,
   .deck-stage:fullscreen :global(.slide-script),
   .deck-stage:not(:fullscreen) .caption {
     display: none;
