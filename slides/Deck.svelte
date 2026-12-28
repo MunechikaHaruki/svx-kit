@@ -14,7 +14,7 @@
   区切りの前には空行を置く（--- の直前が文の行だと、Markdown は見出しにしてしまう）。
 -->
 <script lang="ts">
-  import { onMount, tick, type Snippet } from 'svelte';
+  import { onMount, tick, untrack, type Snippet } from 'svelte';
   import type { Attachment } from 'svelte/attachments';
   import { BEAMER, PALETTE } from '../palette.ts';
   import { Dictation } from './dictation.svelte.ts';
@@ -166,6 +166,17 @@
   $effect(() => {
     slides.forEach((s, i) => s.classList.toggle('current', i === index));
     if (count > 0) history.replaceState(history.state, '', `#${name}/${index + 1}`);
+  });
+
+  /** 読む長さは後から測れて出るので、操作の列が折り返して高くなり、頭をそろえたスライドが下に隠れる。列の高さが変わったら、そろえてあったスライドだけをそろえ直す。 */
+  let aligned = 0;
+  $effect(() => {
+    const before = aligned;
+    aligned = controls;
+    const slide = slides[untrack(() => index)];
+    if (!slide || before === controls || document.fullscreenElement) return;
+    const gap = slide.getBoundingClientRect().top - before;
+    if (gap >= 0 && gap < 16) slide.scrollIntoView({ block: 'start' });
   });
 
   const reader = $derived(scripts.voice && narrator(scripts.voice));
